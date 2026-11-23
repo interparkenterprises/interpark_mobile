@@ -25,7 +25,7 @@ export default function ForgotPassword({ navigation }) {
     setLoading(true);
     try {
       await axios.post(
-        `https://interpark-backend.onrender.com/api/auth/forgot-password`,
+        `http://10.0.2.2:8000/api/auth/forgot-password`,
         { email: email.trim() }
       );
       Alert.alert(
@@ -38,7 +38,7 @@ export default function ForgotPassword({ navigation }) {
       Alert.alert(
         'Error',
         error.response?.data?.error ||
-          'Failed to send reset link. Please try again later.'
+        'Failed to send reset link. Please try again later.'
       );
     } finally {
       setLoading(false);

@@ -32,7 +32,7 @@ export default function ResetPassword() {
     } else {
       // If no token, show error and go back
       Alert.alert(
-        'Error', 
+        'Error',
         'Invalid reset link. Please try again.',
         [{ text: 'OK', onPress: () => navigation.goBack() }]
       );
@@ -64,16 +64,16 @@ export default function ResetPassword() {
     setLoading(true);
     try {
       const response = await axios.post(
-        `https://interpark-backend.onrender.com/api/auth/reset-password/${token}`,
+        `http://10.0.2.2:8000/api/auth/reset-password/${token}`,
         { newPassword: pw }
       );
-      
+
       Alert.alert(
-        'Success', 
+        'Success',
         'Password has been reset successfully! Please log in with your new password.',
         [
-          { 
-            text: 'OK', 
+          {
+            text: 'OK',
             onPress: () => {
               // Navigate to login screen
               navigation.reset({
@@ -105,8 +105,8 @@ export default function ResetPassword() {
   };
 
   return (
-    <KeyboardAvoidingView 
-      style={styles.container} 
+    <KeyboardAvoidingView
+      style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <ScrollView contentContainerStyle={styles.scrollContainer}>
@@ -176,9 +176,9 @@ export default function ResetPassword() {
 }
 
 const styles = StyleSheet.create({
-  container: { 
-    flex: 1, 
-    backgroundColor: '#f8f9fa' 
+  container: {
+    flex: 1,
+    backgroundColor: '#f8f9fa'
   },
   scrollContainer: {
     flexGrow: 1,
@@ -211,9 +211,9 @@ const styles = StyleSheet.create({
     color: '#1E90FF',
     marginBottom: 10,
   },
-  title: { 
-    fontSize: 28, 
-    fontWeight: 'bold', 
+  title: {
+    fontSize: 28,
+    fontWeight: 'bold',
     color: '#212529',
     marginBottom: 8,
   },
@@ -263,10 +263,10 @@ const styles = StyleSheet.create({
     shadowOpacity: 0,
     elevation: 0,
   },
-  buttonText: { 
-    color: '#fff', 
-    fontSize: 18, 
-    fontWeight: '600' 
+  buttonText: {
+    color: '#fff',
+    fontSize: 18,
+    fontWeight: '600'
   },
   footer: {
     alignItems: 'center',

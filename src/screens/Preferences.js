@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -8,120 +8,111 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { useAuth } from '../contexts/AuthContext';
+import { API_BASE_URL } from '../config/api';
 
-const EXPO_PUBLIC_API_BASE_URL ='https://interpark-backend.onrender.com/api/favorites';
+/* axiosSetup adds the Bearer token to every call to our API and refreshes it on 401. */
+const authedRequest = (config) => axios(config);
+
+const parsePrice = (price) => {
+  if (price === null || price === undefined) return 0;
+  if (typeof price === 'object') {
+    return Number(price.$numberDouble ?? price.$numberInt ?? price.value ?? 0) || 0;
+  }
+  if (typeof price === 'string') return Number(price.replace(/[^0-9.-]/g, '')) || 0;
+  return Number(price) || 0;
+};
 
 export default function Preferences() {
+  const navigation = useNavigation();
+  const { user, isLoading: authLoading } = useAuth();
+  const userId = user?.id ? String(user.id) : null;
+
   const [favorites, setFavorites] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [userId, setUserId] = useState(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const navigation = useNavigation(); // Hook for navigation
 
-  const fetchUserId = async () => {
-    try {
-      const id = await AsyncStorage.getItem('userId');
-      if (id) {
-        setUserId(id);
-        fetchFavorites(id);
-      } else {
-        Alert.alert('Error', 'User ID not found!');
+  const fetchFavorites = useCallback(
+    async (isRefresh = false) => {
+      if (!userId) return;
+      isRefresh ? setIsRefreshing(true) : setLoading(true);
+      try {
+        const response = await authedRequest({
+          method: 'get',
+          url: `${API_BASE_URL}/api/favorites/${userId}`,
+        });
+        setFavorites(
+          Array.isArray(response.data?.favorites) ? response.data.favorites : []
+        );
+      } catch (error) {
+        console.error('Error fetching favorites:', error?.response?.data || error?.message);
+        Alert.alert('Error', 'Failed to fetch favorites');
+      } finally {
+        setLoading(false);
+        setIsRefreshing(false);
       }
-    } catch (error) {
-      console.error('Error fetching user ID:', error);
-      Alert.alert('Error', 'Failed to load user data');
-    }
-  };
+    },
+    [userId]
+  );
 
-  const fetchFavorites = async (userId) => {
-    setLoading(true);
+  const removeFavorite = async (propertyId) => {
+    const previous = favorites;
+    // Optimistic removal
+    setFavorites((cur) => cur.filter((item) => item.property?.id !== propertyId));
     try {
-      const response = await axios.get(`https://interpark-backend.onrender.com/api/favorites/${userId}`);
-      setFavorites(response.data.favorites);
-    } catch (error) {
-      console.error('Error fetching favorites:', error);
-      Alert.alert('Error', 'Failed to fetch favorites');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const toggleFavorite = async (propertyId) => {
-    try {
-      const isFavorite = favorites.some(
-        (item) => item.property._id.$oid === propertyId
-      );
-      const method = isFavorite ? 'delete' : 'post';
-      const endpoint = isFavorite ? '/remove' : '/add';
-
-      await axios({
-        method,
-        url: `${EXPO_PUBLIC_API_BASE_URL}${endpoint}`,
-        data: {
-          userId,
-          propertyId,
-        },
+      await authedRequest({
+        method: 'delete',
+        url: `${API_BASE_URL}/api/favorites/remove`,
+        data: { userId, propertyId },
       });
-
-      if (isFavorite) {
-        setFavorites(favorites.filter((item) => item.property._id.$oid !== propertyId));
-      } else {
-        fetchFavorites(userId);
-      }
     } catch (error) {
-      console.error('Error toggling favorite:', error);
+      console.error('Error removing favorite:', error?.response?.data || error?.message);
+      setFavorites(previous); // roll back
       Alert.alert('Error', 'Failed to update favorite');
     }
   };
 
+  // Load once auth is ready, and refresh whenever the screen regains focus.
   useEffect(() => {
-    fetchUserId();
-  }, []);
+    if (!authLoading && !userId) setLoading(false);
+  }, [authLoading, userId]);
 
   useFocusEffect(
-    React.useCallback(() => {
-      if (userId) {
-        fetchFavorites(userId); // Refresh favorites when the screen is focused
-      }
-    }, [userId])
+    useCallback(() => {
+      if (!authLoading && userId) fetchFavorites();
+    }, [authLoading, userId, fetchFavorites])
   );
 
   const handlePropertyClick = (property) => {
     navigation.navigate('PropertiesList', {
-      propertyId: property._id.$oid, // Pass the property ID
-      propertyTitle: property.title,  // Also pass the property title
+      propertyId: property.id,
+      propertyTitle: property.title,
     });
   };
-  
 
   const renderFavorite = ({ item }) => {
     const property = item.property;
-    const price = parseFloat(property.price?.$numberDouble) || 0.0;
+    if (!property) return null;
+    const price = parsePrice(property.price);
 
     return (
       <TouchableOpacity onPress={() => handlePropertyClick(property)}>
         <View style={styles.propertyCard}>
           <Text style={styles.propertyTitle}>{property.title}</Text>
           <Text style={styles.propertyLocation}>{property.location}</Text>
-          <Text style={styles.propertyPrice}>Ksh {price.toFixed(2)}</Text>
+          <Text style={styles.propertyPrice}>
+            {price > 0 ? `Ksh ${price.toLocaleString('en-US')}` : 'Price on request'}
+          </Text>
           <TouchableOpacity
-            onPress={() => toggleFavorite(property._id.$oid)}
+            onPress={() => removeFavorite(property.id)}
             style={styles.favoriteIconContainer}
+            accessibilityRole="button"
+            accessibilityLabel={`Remove ${property.title} from favorites`}
           >
-            <Ionicons
-              name="heart"
-              size={30}
-              color={
-                favorites.some((fav) => fav.property._id.$oid === property._id.$oid)
-                  ? '#005478'
-                  : '#ccc'
-              }
-              style={styles.favoriteIcon}
-            />
+            <Ionicons name="heart" size={30} color="#005478" style={styles.favoriteIcon} />
           </TouchableOpacity>
         </View>
       </TouchableOpacity>
@@ -132,14 +123,14 @@ export default function Preferences() {
     <View style={styles.container}>
       <Text style={styles.title}>My Favorites</Text>
       {loading ? (
-        <ActivityIndicator size="large" color="#ffffff" />
+        <ActivityIndicator size="large" color="#005478" />
       ) : favorites.length > 0 ? (
         <FlatList
           data={favorites}
           renderItem={renderFavorite}
           keyExtractor={(item) => item.favoriteId}
           refreshing={isRefreshing}
-          onRefresh={() => fetchFavorites(userId)}
+          onRefresh={() => fetchFavorites(true)}
         />
       ) : (
         <Text style={styles.noFavoritesText}>No favorites yet.</Text>
@@ -149,19 +140,8 @@ export default function Preferences() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#E0E0E0',
-    paddingTop: 20,
-    paddingHorizontal: 10,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#231f20',
-    marginBottom: 10,
-    marginTop: 30,
-  },
+  container: { flex: 1, backgroundColor: '#E0E0E0', paddingTop: 20, paddingHorizontal: 10 },
+  title: { fontSize: 24, fontWeight: 'bold', color: '#231f20', marginBottom: 10, marginTop: 30 },
   propertyCard: {
     marginBottom: 15,
     backgroundColor: '#333',
@@ -172,33 +152,10 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 3,
   },
-  propertyTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#ffffff',
-  },
-  propertyLocation: {
-    fontSize: 16,
-    color: '#bbb',
-    marginVertical: 5,
-  },
-  propertyPrice: {
-    fontSize: 16,
-    color: '#ffffff',
-  },
-  favoriteIconContainer: {
-    position: 'absolute',
-    top: 10,
-    right: 10,
-  },
-  favoriteIcon: {
-    backgroundColor: 'rgba(0, 0, 0, 0.2)',
-    borderRadius: 15,
-    padding: 5,
-  },
-  noFavoritesText: {
-    color: '#ffffff',
-    fontSize: 16,
-    textAlign: 'center',
-  },
+  propertyTitle: { fontSize: 18, fontWeight: 'bold', color: '#ffffff' },
+  propertyLocation: { fontSize: 16, color: '#bbb', marginVertical: 5 },
+  propertyPrice: { fontSize: 16, color: '#ffffff' },
+  favoriteIconContainer: { position: 'absolute', top: 10, right: 10 },
+  favoriteIcon: { backgroundColor: 'rgba(255,255,255,0.85)', borderRadius: 18, padding: 4 },
+  noFavoritesText: { color: '#231f20', fontSize: 16, textAlign: 'center', marginTop: 20 },
 });
