@@ -52,8 +52,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-// SDK 54+: the classic API lives in 'expo-file-system/legacy'.
-// On SDK 53 or older, change this to: import * as FileSystem from 'expo-file-system';
+import { File } from 'expo-file-system';
 import * as FileSystem from 'expo-file-system/legacy';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -216,8 +215,7 @@ async function coverIsAvailable(uri) {
   if (!uri) return false;
   if (/^https?:\/\//i.test(uri)) return true;
   try {
-    const info = await FileSystem.getInfoAsync(uri);
-    return Boolean(info?.exists);
+    return new File(uri).exists;
   } catch {
     return false;
   }
@@ -287,7 +285,7 @@ function useCoverPhoto(user, refreshUser) {
       }
 
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions?.Images ?? ['images'],
+        mediaTypes: ['images'],
         allowsEditing: true,
         aspect: COVER.ASPECT,
         quality: COVER.QUALITY,

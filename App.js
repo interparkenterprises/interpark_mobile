@@ -17,9 +17,10 @@ import AppNavigator from './src/navigation/AppNavigator';
 import { AuthProvider, useAuth } from './src/contexts/AuthContext';
 import { SubscriptionProvider } from './src/contexts/SubscriptionContext';
 import { API_BASE_URL } from './src/config/api';
-// expo-notifications is NEVER imported directly: in Expo Go it logs a red ERROR.
-// getNotifications() returns null there and the real module in development builds.
-import { getNotifications } from './src/services/notificationsModule';
+import {
+  addNotificationResponseReceivedListener,
+  getLastNotificationResponse,
+} from './src/services/notificationsModule';
 // Importing this also installs the foreground notification handler (once).
 import { registerForPushNotifications } from './src/services/pushNotifications';
 
@@ -94,11 +95,8 @@ export default function App() {
   const routeNameRef = useRef();
 
   useEffect(() => {
-    const Notifications = getNotifications();
-    if (!Notifications) return undefined; // Expo Go: nothing to listen to
-
     // Notification tap while the app is open or in the background
-    const responseListener = Notifications.addNotificationResponseReceivedListener((response) =>
+    const responseListener = addNotificationResponseReceivedListener((response) =>
       openChatFromNotification(navigationRef.current, response)
     );
 
@@ -119,18 +117,14 @@ export default function App() {
               linking={linking}
               fallback={null}
               ref={navigationRef}
-              onReady={async () => {
+              onReady={() => {
                 routeNameRef.current = navigationRef.current?.getCurrentRoute()?.name;
 
                 // The app was opened by tapping a notification while it was closed.
-                const Notifications = getNotifications();
-                if (Notifications) {
-                  try {
-                    const last = await Notifications.getLastNotificationResponseAsync();
-                    openChatFromNotification(navigationRef.current, last);
-                  } catch {
-                    // Non-fatal
-                  }
+                try {
+                  openChatFromNotification(navigationRef.current, getLastNotificationResponse());
+                } catch {
+                  // The native host may not expose a last notification response.
                 }
               }}
               onStateChange={() => {

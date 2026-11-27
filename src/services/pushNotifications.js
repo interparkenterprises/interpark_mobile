@@ -8,7 +8,7 @@ import axios from 'axios';
 
 import { API_BASE_URL } from '../config/api';
 import { tokenStore } from './authApi';
-import { getNotifications, IS_EXPO_GO } from './notificationsModule';
+import * as Notifications from './notificationsModule';
 
 const authHeaders = async () => {
   try {
@@ -19,20 +19,15 @@ const authHeaders = async () => {
   }
 };
 
-// Foreground behaviour. Runs once when this module loads (no-op in Expo Go).
-(() => {
-  const N = getNotifications();
-  if (!N) return;
-  N.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowAlert: true,
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: true,
-      shouldSetBadge: false,
-    }),
-  });
-})();
+// Install the foreground handler for both local and remote notifications.
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+  }),
+});
 
 let registeredFor = null;
 let currentToken = null;
@@ -41,23 +36,20 @@ let loggedExpoGo = false;
 export async function registerForPushNotifications(userId) {
   if (!userId || registeredFor === String(userId)) return;
 
-  if (IS_EXPO_GO) {
+  if (Notifications.IS_EXPO_GO) {
     // Screens call this often: say it once, not on every call.
     if (!loggedExpoGo) {
       loggedExpoGo = true;
-      console.log('Push skipped: Expo Go on Android does not support it. Use a development build.');
+      console.log('Push skipped: Remote push requires a custom app binary. Use a development build.');
     }
     return;
   }
 
   try {
-    const N = getNotifications();
-    if (!N) return;
-
     if (Platform.OS === 'android') {
-      await N.setNotificationChannelAsync('chat-messages', {
+      await Notifications.setNotificationChannelAsync('chat-messages', {
         name: 'Chat messages',
-        importance: N.AndroidImportance.HIGH,
+        importance: Notifications.AndroidImportance.HIGH,
         vibrationPattern: [0, 250, 250, 250],
         lightColor: '#1B7089',
       });
@@ -65,13 +57,13 @@ export async function registerForPushNotifications(userId) {
 
     if (!Device.isDevice) return;
 
-    const { status: existing } = await N.getPermissionsAsync();
+    const { status: existing } = await Notifications.getPermissionsAsync();
     let status = existing;
-    if (existing !== 'granted') status = (await N.requestPermissionsAsync()).status;
+    if (existing !== 'granted') status = (await Notifications.requestPermissionsAsync()).status;
     if (status !== 'granted') return;
 
     const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
-    const { data: token } = await N.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
+    const { data: token } = await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
 
     await axios.post(
       `${API_BASE_URL}/api/notifications/register`,
@@ -110,9 +102,7 @@ export const resetPushRegistration = () => {
 // Optional: open the right chat when a notification is tapped.
 // In App.js: useEffect(() => attachNotificationNavigation(navigationRef), []);
 export function attachNotificationNavigation(navigationRef) {
-  const N = getNotifications();
-  if (!N) return () => {};
-  const sub = N.addNotificationResponseReceivedListener((response) => {
+  const sub = Notifications.addNotificationResponseReceivedListener((response) => {
     const data = response?.notification?.request?.content?.data || {};
     if (data.chatRoomId && navigationRef?.isReady?.()) {
       navigationRef.navigate('ChatRooms', { chatRoomId: data.chatRoomId });

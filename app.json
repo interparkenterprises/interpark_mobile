@@ -5,14 +5,8 @@
     "slug": "InterPark",
     "version": "1.0.0",
     "orientation": "portrait",
-    "jsEngine": "hermes",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
     "assetBundlePatterns": [
       "**/*",
       "assets/fonts/*"
@@ -69,20 +63,11 @@
       "favicon": "./assets/favicon.png"
     },
     "extra": {
-      "apiUrl": "${EXPO_PUBLIC_API_BASE_URL}",
       "eas": {
         "projectId": "db6634eb-4587-4a79-bbd7-cc68a84471f5"
       }
     },
     "scheme": "interpark",
-    "newArchEnabled": true,
-    "notification": {
-      "icon": "./assets/adaptive-icon.png",
-      "color": "#005478",
-      "iosDisplayInForeground": true,
-      "androidMode": "default",
-      "androidCollapsedTitle": "InterPark"
-    },
     "plugins": [
       "expo-asset",
       [
@@ -93,7 +78,14 @@
           }
         }
       ],
-      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#ffffff"
+        }
+      ],
       "expo-secure-store",
       [
         "expo-notifications",
@@ -105,7 +97,8 @@
       ],
       "expo-web-browser",
       "expo-video",
-      "expo-font"
+      "expo-font",
+      "expo-status-bar"
     ]
   }
 }

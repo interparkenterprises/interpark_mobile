@@ -2189,7 +2189,7 @@ export default function AgentDashboardScreen() {
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions?.Images ?? ['images'],
+      mediaTypes: ['images'],
       allowsMultipleSelection: true,
       quality: 1,
     });
@@ -2206,7 +2206,7 @@ export default function AgentDashboardScreen() {
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions?.Videos ?? ['videos'],
+      mediaTypes: ['videos'],
       allowsMultipleSelection: false,
       quality: 1,
     });

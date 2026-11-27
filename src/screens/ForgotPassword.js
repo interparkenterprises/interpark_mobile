@@ -9,7 +9,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import axios from 'axios';
-import { EXPO_PUBLIC_API_BASE_URL } from '@env';
+import { API_URL } from '../config/api';
 
 export default function ForgotPassword({ navigation }) {
   const [email, setEmail] = useState('');
@@ -25,7 +25,7 @@ export default function ForgotPassword({ navigation }) {
     setLoading(true);
     try {
       await axios.post(
-        `http://10.0.2.2:8000/api/auth/forgot-password`,
+        `${API_URL}/auth/forgot-password`,
         { email: email.trim() }
       );
       Alert.alert(

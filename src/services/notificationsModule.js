@@ -1,19 +1,26 @@
-// src/services/notificationsModule.js
-//
-// The ONLY place expo-notifications is loaded. In Expo Go (SDK 53+) merely
-// importing it logs a red ERROR, so it is required lazily and never in Expo Go.
-// Every other file must use getNotifications() instead of
-//   import * as Notifications from 'expo-notifications'
+import { isRunningInExpoGo } from 'expo';
 
-import Constants, { ExecutionEnvironment } from 'expo-constants';
+// The package entry point registers a remote push-token listener when loaded.
+// Import local APIs individually so they remain available in Expo Go.
+export { setNotificationHandler } from 'expo-notifications/build/NotificationsHandler';
+export {
+  addNotificationReceivedListener,
+  addNotificationResponseReceivedListener,
+  getLastNotificationResponse,
+} from 'expo-notifications/build/NotificationsEmitter';
+export { getPermissionsAsync, requestPermissionsAsync } from 'expo-notifications/build/NotificationPermissions';
+export { AndroidImportance } from 'expo-notifications/build/NotificationChannelManager.types';
+export { setNotificationChannelAsync } from 'expo-notifications/build/setNotificationChannelAsync';
+export { scheduleNotificationAsync } from 'expo-notifications/build/scheduleNotificationAsync';
+export { cancelScheduledNotificationAsync } from 'expo-notifications/build/cancelScheduledNotificationAsync';
+export { cancelAllScheduledNotificationsAsync } from 'expo-notifications/build/cancelAllScheduledNotificationsAsync';
+export { SchedulableTriggerInputTypes } from 'expo-notifications/build/Notifications.types';
 
-export const IS_EXPO_GO = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
+export const IS_EXPO_GO = isRunningInExpoGo();
 
-let Notifications = null;
-
-// Returns the expo-notifications module, or null in Expo Go.
-export const getNotifications = () => {
-  if (IS_EXPO_GO) return null;
-  if (!Notifications) Notifications = require('expo-notifications');
-  return Notifications;
-};
+export async function getExpoPushTokenAsync(options) {
+  if (IS_EXPO_GO) {
+    throw new Error('Remote push notifications require a development or production build.');
+  }
+  return require('expo-notifications').getExpoPushTokenAsync(options);
+}

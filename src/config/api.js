@@ -5,7 +5,8 @@ import Constants from 'expo-constants';
 /*
  * Single source of truth for the backend address.
  *
- *  1. EXPO_PUBLIC_API_URL, if set, always wins (use https:// for release builds).
+ *  1. Prefer EXPO_PUBLIC_API_URL and accept the legacy EXPO_PUBLIC_API_BASE_URL.
+ *     Use an HTTPS backend origin for release builds.
  *  2. Development: the address of the computer running Expo, so a physical
  *     phone on the same Wi-Fi works with no setup.
  *  3. Emulator fallback: Android emulator -> 10.0.2.2, iOS simulator -> localhost.
@@ -18,9 +19,6 @@ const API_PORT = 8000;
 const getExpoHostUri = () =>
   Constants.expoConfig?.hostUri ||
   Constants.expoGoConfig?.debuggerHost ||
-  Constants.manifest2?.extra?.expoClient?.hostUri ||
-  Constants.manifest?.debuggerHost ||
-  Constants.manifest?.hostUri ||
   '';
 
 const getDevHost = () => {
@@ -34,7 +32,9 @@ const getDevHost = () => {
 
 const cleanOrigin = (value) => String(value || '').trim().replace(/\/+$/, '');
 
-const envOrigin = cleanOrigin(process.env.EXPO_PUBLIC_API_URL);
+const envOrigin =
+  cleanOrigin(process.env.EXPO_PUBLIC_API_URL) ||
+  cleanOrigin(process.env.EXPO_PUBLIC_API_BASE_URL).replace(/\/api$/i, '');
 
 const API_ORIGIN =
   envOrigin || (__DEV__ ? `http://${getDevHost()}:${API_PORT}` : '');

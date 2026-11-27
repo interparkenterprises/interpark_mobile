@@ -23,8 +23,8 @@ The Interpark Mobile application is a feature-rich mobile solution built on mode
 
 ### Prerequisites
 
-- Node.js 18+ and npm/yarn
-- Expo CLI (`npm install -g expo-cli`)
+- Node.js 22.13+ on the Node 22 release line and npm
+- Expo SDK 57 and a matching Expo Go client or development build
 - iOS/Android development environment (optional for native builds)
 - Git
 
@@ -46,10 +46,11 @@ The Interpark Mobile application is a feature-rich mobile solution built on mode
 3. **Configure environment variables**
    Create a `.env` file in the root directory and add required configuration:
    ```
-   API_BASE_URL=your_api_url
-   AUTH_TOKEN=your_auth_token
-   # Add other environment variables as needed
+   EXPO_PUBLIC_API_URL=https://api.example.com
+   EXPO_PUBLIC_GEOCODING_API_KEY=your_client_restricted_key
    ```
+
+   Use the backend origin without a trailing /api. The app can infer the Metro host for local development. Set an explicit HTTPS origin for EAS preview and production and use a geocoding key intended for distribution in the app bundle.
 
 ### Running the Application
 
@@ -108,7 +109,6 @@ interpark_mobile/
 
 ### Navigation & Routing
 - React Navigation with stack, bottom tabs, and material top tabs
-- Expo Router for advanced navigation patterns
 
 ### State Management & Forms
 - React Hook Form for efficient form state management

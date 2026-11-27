@@ -13,8 +13,8 @@ import {
   ScrollView,
 } from 'react-native';
 import axios from 'axios';
+import { API_URL } from '../config/api';
 import { useRoute, useNavigation } from '@react-navigation/native';
-import { EXPO_PUBLIC_API_BASE_URL } from '@env';
 
 export default function ResetPassword() {
   const route = useRoute();
@@ -64,7 +64,7 @@ export default function ResetPassword() {
     setLoading(true);
     try {
       const response = await axios.post(
-        `http://10.0.2.2:8000/api/auth/reset-password/${token}`,
+        `${API_URL}/auth/reset-password/${token}`,
         { newPassword: pw }
       );
 
